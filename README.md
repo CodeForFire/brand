@@ -44,8 +44,11 @@ character of a font as an icon: whether it shows depends on the device.
 - **Amber** is for warnings. It is not a brand colour and never appears in a logo or an icon.
 - **Focus** is for keyboard focus and nothing else.
 - Text needs a contrast of 4.5:1, icons and the edges of controls 3:1. The tests hold both palettes to
-  that. Two colours reach only the second: `Signal` on `SurfaceRaised` in the dark theme, and `Amber`
-  in the light one. Use them there for icons and lines, not for small text.
+  that on `AppBg`, `Surface` and `SurfaceRaised`. Two colours reach only 3:1 there: `Signal` on
+  `SurfaceRaised` in the dark theme, and `Amber` in the light one. Use them for icons and lines, not for
+  small text.
+- `SurfaceTop` and `Hover` are not covered: `BorderStrong` and `TextMuted` can be too faint on them,
+  most of all in the dark theme. Put `TextPrimary` or `TextSecondary` there.
 - Meaning never rests on colour alone.
 
 Avalonia writes the alpha first (`#AARRGGBB`), CSS writes it last. The source uses Avalonia's order; the
