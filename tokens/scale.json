@@ -1,0 +1,22 @@
+{
+  "fontSizes": {
+    "FontSizeTiny": 11,
+    "FontSizeSmall": 12,
+    "FontSizeLabel": 13,
+    "FontSizeBody": 14,
+    "FontSizeLine": 15,
+    "FontSizeSubtitle": 16,
+    "FontSizeHeading": 18,
+    "FontSizeLarge": 20,
+    "FontSizeDisplay": 22,
+    "FontSizeMetric": 28,
+    "FontSizeHero": 32,
+    "FontSizeGiant": 44
+  },
+  "radii": { "RadiusSm": 5, "RadiusMd": 8, "RadiusLg": 12 },
+  "shadows": {
+    "PanelShadow": "0 8 28 -8 #99000000",
+    "OverlayShadow": "0 24 60 -12 #CC000000"
+  },
+  "controlHeights": { "ControlHeightDesktop": 36, "ControlHeightTouch": 48 }
+}

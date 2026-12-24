@@ -32,3 +32,8 @@ def contrast(a: str, b: str) -> float:
     """The WCAG contrast ratio of two colours. Alpha is ignored."""
     darker, lighter = sorted((_luminance(a), _luminance(b)))
     return (lighter + 0.05) / (darker + 0.05)
+
+
+def load_scale(path: Path) -> dict[str, dict]:
+    """Font sizes, radii, shadows and control heights, each a dictionary by key."""
+    return json.loads(path.read_text(encoding="utf-8"))
