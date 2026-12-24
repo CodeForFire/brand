@@ -87,6 +87,13 @@ class VectorDrawableTests(unittest.TestCase):
             with self.subTest(bad), self.assertRaises(ValueError):
                 vector_drawable(SVG.format(bad))
 
+    def test_a_shape_without_its_own_colour_is_refused(self):
+        inherited = SVG.replace("<svg ", '<svg fill="#FFFFFF" ')
+        for svg in (inherited.format('<path d="M0,0H1V1Z"/>'), SVG.format('<path d="M0,0H1V1Z"/>'),
+                    SVG.format('<path fill="none" d="M0,0H1V1Z"/>')):
+            with self.subTest(svg), self.assertRaisesRegex(ValueError, "colour"):
+                vector_drawable(svg)
+
     def test_every_app_gets_the_three_layers(self):
         jobs = text_jobs()
         for app in ("fwassist", "lagebuch", "freizeichen"):

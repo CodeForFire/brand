@@ -112,6 +112,8 @@ def _drawable(element: ET.Element, depth: int) -> list[str]:
             lines += _drawable(child, inner)
     else:
         paint = {_PAINT[k]: v for k, v in element.attrib.items() if k in _PAINT and v != "none"}
+        if not paint.keys() & {"fillColor", "strokeColor"}:
+            raise ValueError(f"<{kind}> needs a fill or stroke colour of its own")
         if element.get("fill-rule") == "evenodd":
             paint["fillType"] = "evenOdd"
         paint["pathData"] = _path_data(kind, element)
