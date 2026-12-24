@@ -11,8 +11,6 @@ from pathlib import Path
 from render_text import GENERATED
 
 ROOT = Path(__file__).resolve().parent.parent
-LOGO = ROOT / "logo"
-ICONS = ROOT / "icons"
 
 RED = "#C71E12"
 APPS = ("fwassist", "lagebuch", "freizeichen")
@@ -140,20 +138,20 @@ def vector_drawable(glyph: str) -> str:
 
 # --- What goes into dist -------------------------------------------------------------------------
 
-def app_master(app: str, size: int) -> Path:
+def app_master(app: str, size: int, root: Path = ROOT) -> Path:
     name = "desktop-16" if size == 16 else "desktop-small" if size <= DESKTOP_SMALL_UP_TO[app] else "desktop"
-    return ICONS / app / f"{name}.svg"
+    return root / "icons" / app / f"{name}.svg"
 
 
-def _logo_master(size: int) -> Path:
-    return LOGO / ("helmet-16.svg" if size == 16 else "helmet-small.svg")
+def _logo_master(size: int, root: Path) -> Path:
+    return root / "logo" / ("helmet-16.svg" if size == 16 else "helmet-small.svg")
 
 
 def _read(path: Path) -> str:
     return path.read_text(encoding="utf-8")
 
 
-def raster_jobs() -> dict[str, tuple[list[Path], Callable[[], bytes]]]:
+def raster_jobs(root: Path = ROOT) -> dict[str, tuple[list[Path], Callable[[], bytes]]]:
     """Every PNG and ICO in dist: the masters it is made from, and what makes it."""
     jobs: dict[str, tuple[list[Path], Callable[[], bytes]]] = {}
 
@@ -168,35 +166,35 @@ def raster_jobs() -> dict[str, tuple[list[Path], Callable[[], bytes]]]:
         jobs[target] = ([glyph], lambda: render_png(tile_svg(_read(glyph), macos), size))
 
     for app in APPS:
-        folder, glyph = f"dist/icons/{app}", ICONS / app / "glyph.svg"
+        folder, glyph = f"dist/icons/{app}", root / "icons" / app / "glyph.svg"
         tile(f"{folder}/tile-512.png", glyph, False, 512)
         tile(f"{folder}/tile-1024.png", glyph, False, 1024)
         tile(f"{folder}/macos-1024.png", glyph, True, 1024)
         if app in DESKTOP_SMALL_UP_TO:
-            ico(f"{folder}/icon.ico", partial(app_master, app), ICO_SIZES)
+            ico(f"{folder}/icon.ico", partial(app_master, app, root=root), ICO_SIZES)
             for size in PNG_SIZES:
-                png(f"{folder}/icon-{size}.png", app_master(app, size), size)
+                png(f"{folder}/icon-{size}.png", app_master(app, size, root), size)
 
     for size in (512, 1024):
-        png(f"dist/logo/badge-{size}.png", LOGO / "helmet-badge.svg", size)
+        png(f"dist/logo/badge-{size}.png", root / "logo/helmet-badge.svg", size)
     for ground in ("on-dark", "on-light"):
-        png(f"dist/logo/{ground}-256.png", LOGO / f"helmet-{ground}.svg", 256)
-    ico("dist/logo/favicon.ico", _logo_master, (16, 32, 48))
-    png("dist/logo/favicon-180.png", _logo_master(180), 180)
+        png(f"dist/logo/{ground}-256.png", root / f"logo/helmet-{ground}.svg", 256)
+    ico("dist/logo/favicon.ico", partial(_logo_master, root=root), (16, 32, 48))
+    png("dist/logo/favicon-180.png", _logo_master(180, root), 180)
     return jobs
 
 
-def text_jobs() -> dict[str, str]:
+def text_jobs(root: Path = ROOT) -> dict[str, str]:
     """Every SVG and Android drawable in dist, with its content."""
-    jobs = {f"dist/logo/{path.name}": _read(path) for path in sorted(LOGO.glob("*.svg"))}
+    jobs = {f"dist/logo/{path.name}": _read(path) for path in sorted((root / "logo").glob("*.svg"))}
     background = _vector([f'  <path android:fillColor="{RED}" android:pathData="M0,0 h108 v108 h-108 Z" />'])
     for app in APPS:
-        folder, glyph = f"dist/icons/{app}", _read(ICONS / app / "glyph.svg")
+        folder, glyph = f"dist/icons/{app}", _read(root / "icons" / app / "glyph.svg")
         layer = vector_drawable(glyph)
         jobs |= {f"{folder}/glyph.svg": glyph,
                  f"{folder}/android/icon_foreground.xml": layer,
                  f"{folder}/android/icon_monochrome.xml": layer,
                  f"{folder}/android/icon_background.xml": background}
         if app in DESKTOP_SMALL_UP_TO:
-            jobs[f"{folder}/icon.svg"] = _read(ICONS / app / "desktop.svg")
+            jobs[f"{folder}/icon.svg"] = _read(root / "icons" / app / "desktop.svg")
     return jobs
