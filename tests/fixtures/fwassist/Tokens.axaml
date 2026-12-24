@@ -1,0 +1,73 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+  <!-- Design tokens, copied from Lagebuch so both CodeForFire apps look like one family:
+       condensed display type, tactical monospace for time & call-signs. -->
+
+  <!-- Typography -->
+
+  <FontFamily x:Key="DisplayFont">avares://FwAssist.Ui/Assets/Fonts#Oswald</FontFamily>
+  <FontFamily x:Key="BodyFont">avares://FwAssist.Ui/Assets/Fonts#Barlow</FontFamily>
+  <FontFamily x:Key="MonoFont">avares://FwAssist.Ui/Assets/Fonts#JetBrains Mono</FontFamily>
+
+  <!-- The type ramp, at SCHRIFTGRÖSSE MITTEL. Einstellungen scales every step: ShellView writes the
+       scaled sizes into its own resources (TypeScale), so a FontSize takes one of these through
+       DynamicResource, never a number, or it stays put while the rest of the page grows. The
+       drawings and the map's water point flags are the exception: their text sits in fixed geometry. -->
+  <!-- Nothing is set below 11, and a label or a section title not below 12: it is read outdoors,
+       at arm's length. TypeScale holds the 11 at SCHRIFTGRÖSSE KLEIN too (#129). -->
+  <x:Double x:Key="FontSizeTiny">11</x:Double>
+  <x:Double x:Key="FontSizeSmall">12</x:Double>
+  <x:Double x:Key="FontSizeLabel">13</x:Double>
+  <x:Double x:Key="FontSizeBody">14</x:Double>
+  <x:Double x:Key="FontSizeLine">15</x:Double>
+  <x:Double x:Key="FontSizeSubtitle">16</x:Double>
+  <x:Double x:Key="FontSizeHeading">18</x:Double>
+  <x:Double x:Key="FontSizeLarge">20</x:Double>
+  <x:Double x:Key="FontSizeDisplay">22</x:Double>
+  <x:Double x:Key="FontSizeMetric">28</x:Double>
+  <x:Double x:Key="FontSizeHero">32</x:Double>
+  <x:Double x:Key="FontSizeGiant">44</x:Double>
+
+  <!-- Colours and brushes: one palette per theme, with the same keys. A view takes them through
+       DynamicResource, never StaticResource, or it keeps the colours it was built with when
+       DARSTELLUNG changes (#167). -->
+  <ResourceDictionary.ThemeDictionaries>
+    <ResourceInclude x:Key="Dark" Source="avares://FwAssist.Ui/Theme/Palette.Dark.axaml" />
+    <ResourceInclude x:Key="Light" Source="avares://FwAssist.Ui/Theme/Palette.Light.axaml" />
+  </ResourceDictionary.ThemeDictionaries>
+
+  <!-- The zones of a drawing, as at the Dekon-Platz: a zone has the colour it is called by, in the
+       light theme as in the dark one. ZonePaper is the white zone, and what is written on a red
+       or a black one; AmberInkColor is the black zone, and what is written on the others (#167). -->
+  <SolidColorBrush x:Key="ZoneRotBrush" Color="#C71E12" />
+  <SolidColorBrush x:Key="ZoneGelbBrush" Color="#FFB23E" />
+  <SolidColorBrush x:Key="ZoneGruenBrush" Color="#37D17C" />
+  <SolidColorBrush x:Key="ZonePaperBrush" Color="#EEF2F8" />
+
+  <!-- The wood of a cross-section, as in Baustoffe im Brand: sound wood, the heated layer and the
+       char keep their colours in both themes, like a zone (#16). -->
+  <SolidColorBrush x:Key="HolzBrush" Color="#C9A06A" />
+  <SolidColorBrush x:Key="HolzDurchwaermtBrush" Color="#7A4A07" />
+  <SolidColorBrush x:Key="HolzKohleBrush" Color="#2E2620" />
+
+  <!-- Metrics -->
+
+  <CornerRadius x:Key="RadiusSm">5</CornerRadius>
+  <CornerRadius x:Key="RadiusMd">8</CornerRadius>
+  <CornerRadius x:Key="RadiusLg">12</CornerRadius>
+  <!-- A gloved thumb is not a mouse pointer. Lagebuch uses 36 on the desktop and 48 only in its
+       narrow layout; this app has no desktop, so every control is at Android's 48dp touch-target
+       minimum. See AGENTS.md, "Mobile". -->
+  <x:Double x:Key="ControlHeight">48</x:Double>
+  <!-- The widest a page gets. On a tablet or a phone held sideways the rest stays free either
+       side, so a tile or a button is not a screen wide. See AGENTS.md, "Mobile" (#129). -->
+  <x:Double x:Key="ContentMaxWidth">640</x:Double>
+  <!-- How much larger than the page a drawing is shown. ShellView sets it from SCHRIFTGRÖSSE and
+       Android's font size (TypeScale.Apply); it is never below 1 (#129). -->
+  <x:Double x:Key="DrawingZoom">1</x:Double>
+
+  <BoxShadows x:Key="PanelShadow">0 8 28 -8 #99000000</BoxShadows>
+  <BoxShadows x:Key="OverlayShadow">0 24 60 -12 #CC000000</BoxShadows>
+
+</ResourceDictionary>
