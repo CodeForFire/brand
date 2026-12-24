@@ -83,7 +83,7 @@ icon stay ours. Avalonia draws its own controls, so try out first whether glass 
 
 ## Use it in a project
 
-1. Copy `scripts/sync.py` into the project, for example as `scripts/brand-sync.py`.
+1. Copy `scripts/sync.py` into the scripts folder of the project, as `brand-sync.py`.
 2. Add a `brand.json` at the root. `commit` is the full hash of the release and decides what is fetched;
    `version` is there for people.
 
