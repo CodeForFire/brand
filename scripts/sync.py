@@ -11,15 +11,18 @@ list it in its own brand.json. Paths there are relative to the folder brand.json
       "files": [ { "from": "dist/avalonia/Scale.axaml", "to": "src/App/Theme/Scale.axaml" } ] }
 
 "commit" decides what is fetched; "version" is there for people. Exit code 2 means that nothing
-was compared or written, and says why.
+was compared or changed, and says why.
 """
 
 import argparse
 import io
 import json
+import os
 import re
+import shutil
 import sys
 import tarfile
+from http.client import HTTPException
 from pathlib import Path, PurePosixPath
 from urllib.request import urlopen
 
@@ -48,7 +51,7 @@ def _read_config(path: Path) -> tuple[str, list[tuple[str, str]]]:
         if not isinstance(name, str) or not name or "\\" in name or ".." in PurePosixPath(name).parts \
                 or PurePosixPath(name).is_absolute():
             raise SyncError(f"{path.name}: {name!r} is not a plain relative path")
-    return commit, files
+    return commit, [(PurePosixPath(source).as_posix(), target) for source, target in files]
 
 
 def _from_folder(folder: Path, names: list[str]) -> dict[str, bytes]:
@@ -68,21 +71,70 @@ def _from_github(commit: str, names: list[str]) -> dict[str, bytes]:
                 if name in names and member.isfile():
                     found[name] = archive.extractfile(member).read()
         return found
-    except (OSError, tarfile.TarError, EOFError) as error:
+    except (OSError, HTTPException, tarfile.TarError, EOFError) as error:
         raise SyncError(f"The brand files could not be downloaded: {error}") from error
 
 
-def _targets(root: Path, files: list[tuple[str, str]]) -> dict[str, Path]:
-    targets = {}
+def _targets(config: Path, files: list[tuple[str, str]]) -> dict[str, Path]:
+    """Where each file goes. Refuses what could not be written, before anything is."""
+    config = config.resolve()
+    root, targets = config.parent, {}
     for _, name in files:
-        targets[name] = (root / name).resolve()
-        if not targets[name].is_relative_to(root):  # a link inside the project can point out of it
+        target = (root / name).resolve()
+        if not target.is_relative_to(root):  # a link inside the project can point out of it
             raise SyncError(f"{name} is outside the project")
+        if target == config:
+            raise SyncError(f"{name} is the configuration itself")
+        if target.is_dir() or any(p.exists() and not p.is_dir() for p in target.parents):
+            raise SyncError(f"{name} cannot be a file: there is a folder there, or a file above it")
+        for other, taken in targets.items():
+            if target == taken or target in taken.parents or taken in target.parents:
+                raise SyncError(f"{name} and {other} cannot both be written")
+        targets[name] = target
     return targets
 
 
-def _same(name: str, ours: bytes, theirs: bytes) -> bool:
-    if PurePosixPath(name).suffix in TEXT:
+def _write(contents: dict[Path, bytes]) -> None:
+    """Writes every file or, if one fails, puts everything back as it was."""
+    folders: list[Path] = []
+    staged: dict[Path, Path] = {}
+    before: dict[Path, bytes | None] = {}
+    try:
+        for target, data in contents.items():
+            for folder in reversed([p for p in target.parents if not p.exists()]):
+                folder.mkdir()
+                folders.append(folder)
+            staged[target] = target.with_name(f".{target.name}.brand-sync")
+            staged[target].write_bytes(data)
+            if target.exists():
+                shutil.copymode(target, staged[target])
+        for target, temporary in staged.items():
+            old = target.read_bytes() if target.exists() else None
+            os.replace(temporary, target)
+            before[target] = old
+    except OSError as error:
+        _undo(folders, staged, before)
+        raise SyncError(f"The files could not be written, so nothing was changed: {error}") from error
+
+
+def _undo(folders: list[Path], staged: dict[Path, Path], before: dict[Path, bytes | None]) -> None:
+    try:
+        for target, old in before.items():
+            if old is None:
+                target.unlink()
+            else:
+                target.write_bytes(old)
+        for temporary in staged.values():
+            temporary.unlink(missing_ok=True)
+        for folder in reversed(folders):
+            folder.rmdir()
+    except OSError as error:
+        raise SyncError(f"The files could not be written, and not all of them could be put back: {error}. "
+                        "Look at the changes with git before you go on.") from error
+
+
+def _same(source: str, ours: bytes, theirs: bytes) -> bool:
+    if PurePosixPath(source).suffix in TEXT:
         return ours.replace(b"\r\n", b"\n") == theirs.replace(b"\r\n", b"\n")
     return ours == theirs
 
@@ -96,24 +148,21 @@ def main(arguments: list[str] | None = None) -> int:
 
     try:
         commit, files = _read_config(options.config)
-        targets = _targets(options.config.resolve().parent, files)
+        targets = _targets(options.config, files)
         names = [source for source, _ in files]
         brand = _from_folder(options.source, names) if options.source else _from_github(commit, names)
         missing = [name for name in names if name not in brand]
         if missing:
             raise SyncError(f"The brand repository has no {', '.join(missing)} at this commit")
+        if not options.check:
+            _write({targets[name]: brand[source] for source, name in files})
+            return 0
     except SyncError as error:
         print(error, file=sys.stderr)
         return 2
 
-    if not options.check:
-        for source, name in files:
-            targets[name].parent.mkdir(parents=True, exist_ok=True)
-            targets[name].write_bytes(brand[source])
-        return 0
-
     different = [name for source, name in files
-                 if not targets[name].is_file() or not _same(name, targets[name].read_bytes(), brand[source])]
+                 if not targets[name].is_file() or not _same(source, targets[name].read_bytes(), brand[source])]
     for name in different:
         print(f"{name} differs from the CodeForFire brand", file=sys.stderr)
     if different:

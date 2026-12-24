@@ -1,9 +1,11 @@
 import contextlib
 import io
 import json
+import os
 import tarfile
 import tempfile
 import unittest
+from http.client import IncompleteRead
 from pathlib import Path
 from unittest import mock
 from urllib.error import URLError
@@ -132,6 +134,81 @@ class SyncTests(unittest.TestCase):
         with mock.patch.object(sync, "urlopen", return_value=io.BytesIO(b"not an archive")):
             self.assertEqual(self.run_sync(source=None)[0], 2)
         self.assertEqual(self.written(), [])
+
+    def test_target_that_cannot_be_a_file_writes_nothing(self):
+        (self.project / "folder").mkdir()
+        (self.project / "file").write_text("mine", encoding="utf-8")
+        for target in ("folder", ".", "file/below", "brand.json"):
+            with self.subTest(target):
+                self.configure((IMAGE, "first.png"), (PALETTE, target))
+                config = (self.project / "brand.json").read_bytes()
+                code, output = self.run_sync()
+                self.assertEqual(code, 2)
+                self.assertIn(target, output)
+                self.assertEqual(self.written(), ["file"])
+                self.assertEqual((self.project / "brand.json").read_bytes(), config)
+
+    def test_targets_that_collide_are_refused(self):
+        for first, second in (("x", "x"), ("x", "x/y"), ("x/y", "x"), ("a/../x", "x"), ("./x", "x")):
+            with self.subTest((first, second)):
+                self.configure((IMAGE, first), (PALETTE, second))
+                self.assertEqual(self.run_sync()[0], 2)
+                self.assertEqual(self.written(), [])
+
+    @unittest.skipIf(hasattr(os, "geteuid") and os.geteuid() == 0, "root can write anywhere")
+    def test_folder_without_write_permission_leaves_everything(self):
+        (self.project / "Assets").mkdir()
+        (self.project / "Assets/icon.png").write_text("old", encoding="utf-8")
+        locked = self.project / "locked"
+        locked.mkdir(mode=0o500)
+        self.addCleanup(locked.chmod, 0o700)
+        self.configure((IMAGE, "Assets/icon.png"), (PALETTE, "new/Dark.axaml"), (PALETTE, "locked/Dark.axaml"))
+        self.assertEqual(self.run_sync()[0], 2)
+        self.assertEqual((self.project / "Assets/icon.png").read_text(encoding="utf-8"), "old")
+        self.assertEqual(self.written(), ["Assets/icon.png"])
+        self.assertFalse((self.project / "new").exists())
+
+    def test_failure_halfway_restores_what_was_there(self):
+        (self.project / "Assets").mkdir()
+        (self.project / "Assets/icon.png").write_text("old", encoding="utf-8")
+        self.configure((IMAGE, "Assets/icon.png"), (IMAGE, "Assets/new.png"), (PALETTE, "Theme/Dark.axaml"))
+        replace, calls = os.replace, []
+
+        def fails_the_third_time(source, target):
+            calls.append(target)
+            if len(calls) == 3:
+                raise PermissionError("in use")
+            replace(source, target)
+
+        with mock.patch.object(os, "replace", fails_the_third_time):
+            code, output = self.run_sync()
+        self.assertEqual(code, 2)
+        self.assertIn("in use", output)
+        self.assertEqual((self.project / "Assets/icon.png").read_text(encoding="utf-8"), "old")
+        self.assertEqual(self.written(), ["Assets/icon.png"])
+
+    def test_connection_cut_during_the_download_is_explained(self):
+        response = mock.MagicMock()
+        response.__enter__.return_value.read.side_effect = IncompleteRead(b"half")
+        with mock.patch.object(sync, "urlopen", return_value=response):
+            self.assertEqual(self.run_sync(source=None)[0], 2)
+
+    def test_the_brand_file_decides_what_is_text(self):
+        self.configure(("fonts/OFL.txt", "LICENSE-fonts"), (PALETTE, "Dark.AXAML"))
+        self.run_sync()
+        for name in ("LICENSE-fonts", "Dark.AXAML"):
+            path = self.project / name
+            path.write_bytes(path.read_bytes().replace(b"\r\n", b"\n").replace(b"\n", b"\r\n"))
+        self.assertEqual(self.run_sync("--check")[0], 0)
+
+    def test_dot_slash_in_a_source_works_with_a_download_too(self):
+        archive = io.BytesIO()
+        with tarfile.open(fileobj=archive, mode="w:gz") as tar:
+            tar.add(ROOT / PALETTE, f"brand-{COMMIT}/{PALETTE}")
+        archive.seek(0)
+        self.configure((f"./{PALETTE}", "x.axaml"))
+        with mock.patch.object(sync, "urlopen", return_value=archive):
+            self.assertEqual(self.run_sync(source=None)[0], 0)
 
 
 if __name__ == "__main__":
