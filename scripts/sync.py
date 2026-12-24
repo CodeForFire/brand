@@ -104,8 +104,10 @@ def _write(contents: dict[Path, bytes]) -> None:
             for folder in reversed([p for p in target.parents if not p.exists()]):
                 folder.mkdir()
                 folders.append(folder)
-            staged[target] = target.with_name(f".{target.name}.brand-sync")
-            staged[target].write_bytes(data)
+            temporary = target.with_name(f".{target.name}.brand-sync")
+            with temporary.open("xb") as file:  # "x" refuses a file or link that is already there
+                staged[target] = temporary
+                file.write(data)
             if target.exists():
                 shutil.copymode(target, staged[target])
         for target, temporary in staged.items():

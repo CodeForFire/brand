@@ -187,6 +187,17 @@ class SyncTests(unittest.TestCase):
         self.assertEqual((self.project / "Assets/icon.png").read_text(encoding="utf-8"), "old")
         self.assertEqual(self.written(), ["Assets/icon.png"])
 
+    def test_link_in_place_of_the_temporary_file_is_not_followed(self):
+        outside = self.project.parent / "outside"
+        outside.write_text("theirs", encoding="utf-8")
+        link = self.project / ".x.axaml.brand-sync"
+        link.symlink_to(outside)
+        self.configure((PALETTE, "x.axaml"))
+        self.assertEqual(self.run_sync()[0], 2)
+        self.assertEqual(outside.read_text(encoding="utf-8"), "theirs")
+        self.assertTrue(link.is_symlink())
+        self.assertFalse((self.project / "x.axaml").exists())
+
     def test_connection_cut_during_the_download_is_explained(self):
         response = mock.MagicMock()
         response.__enter__.return_value.read.side_effect = IncompleteRead(b"half")
