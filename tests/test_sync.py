@@ -1,0 +1,138 @@
+import contextlib
+import io
+import json
+import tarfile
+import tempfile
+import unittest
+from pathlib import Path
+from unittest import mock
+from urllib.error import URLError
+
+from helpers import ROOT
+import sync
+
+COMMIT = "a" * 40
+PALETTE, IMAGE = "dist/avalonia/Palette.Dark.axaml", "dist/icons/lagebuch/icon-16.png"
+
+
+class SyncTests(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.project = Path(folder.name, "project")
+        self.project.mkdir()
+        self.configure((PALETTE, "Theme/Dark.axaml"), (IMAGE, "Assets/icon.png"))
+
+    def configure(self, *files, commit=COMMIT):
+        config = {"version": "v1.0.0", "commit": commit, "files": [{"from": f, "to": t} for f, t in files]}
+        (self.project / "brand.json").write_text(json.dumps(config), encoding="utf-8")
+
+    def run_sync(self, *arguments, source: Path | None = ROOT) -> tuple[int, str]:
+        arguments = [*arguments, "--config", str(self.project / "brand.json")]
+        if source:
+            arguments += ["--source", str(source)]
+        output = io.StringIO()
+        with contextlib.redirect_stderr(output), contextlib.redirect_stdout(output):
+            code = sync.main(arguments)
+        return code, output.getvalue()
+
+    def written(self) -> list[str]:
+        return sorted(p.relative_to(self.project).as_posix()
+                      for p in self.project.rglob("*") if p.is_file() and p.name != "brand.json")
+
+    def test_copies_then_checks_clean(self):
+        self.assertEqual(self.run_sync()[0], 0)
+        self.assertEqual(self.written(), ["Assets/icon.png", "Theme/Dark.axaml"])
+        self.assertEqual(self.run_sync("--check")[0], 0)
+
+    def test_check_reports_a_hand_edit_and_leaves_it(self):
+        self.run_sync()
+        target = self.project / "Theme/Dark.axaml"
+        target.write_text("mine", encoding="utf-8")
+        code, output = self.run_sync("--check")
+        self.assertEqual(code, 1)
+        self.assertIn("Theme/Dark.axaml", output)
+        self.assertEqual(target.read_text(encoding="utf-8"), "mine")
+
+    def test_check_reports_a_missing_file(self):
+        code, output = self.run_sync("--check")
+        self.assertEqual(code, 1)
+        self.assertIn("Assets/icon.png", output)
+        self.assertEqual(self.written(), [])
+
+    def test_check_accepts_crlf_in_text(self):
+        self.run_sync()
+        target = self.project / "Theme/Dark.axaml"
+        target.write_bytes(target.read_bytes().replace(b"\n", b"\r\n"))
+        self.assertEqual(self.run_sync("--check")[0], 0)
+
+    def test_check_is_exact_for_images(self):
+        self.run_sync()
+        target = self.project / "Assets/icon.png"
+        target.write_bytes(target.read_bytes().replace(b"\r\n", b"\n"))
+        self.assertEqual(self.run_sync("--check")[0], 1)
+
+    def test_target_outside_the_project_is_refused(self):
+        outside = self.project.parent / "x"
+        (self.project / "link").symlink_to(self.project.parent)
+        for target in ("../x", str(outside), "Theme/../../x", "link/x"):
+            with self.subTest(target):
+                self.configure((IMAGE, "ok.png"), (PALETTE, target))
+                self.assertEqual(self.run_sync()[0], 2)
+                self.assertFalse(outside.exists())
+                self.assertEqual(self.written(), [])
+
+    def test_source_outside_the_release_is_refused(self):
+        secret = self.project.parent / "secret"
+        secret.write_text("s")
+        self.configure(("../secret", "x"))
+        self.assertEqual(self.run_sync(source=self.project)[0], 2)
+        self.assertEqual(self.written(), [])
+
+    def test_missing_source_writes_nothing(self):
+        self.configure((PALETTE, "Theme/Dark.axaml"), ("dist/nothing.png", "x.png"))
+        code, output = self.run_sync()
+        self.assertEqual(code, 2)
+        self.assertIn("dist/nothing.png", output)
+        self.assertEqual(self.written(), [])
+
+    def test_commit_has_to_be_a_full_hash(self):
+        for commit in ("abc123", "v1.0.0", "main", "A" * 39 + "/"):
+            with self.subTest(commit):
+                self.configure((PALETTE, "x"), commit=commit)
+                self.assertEqual(self.run_sync()[0], 2)
+
+    def test_broken_config_is_explained(self):
+        for text in ("{", "[]", "{}", '{"commit": "' + COMMIT + '", "files": [{"from": "x"}]}'):
+            with self.subTest(text):
+                (self.project / "brand.json").write_text(text, encoding="utf-8")
+                code, output = self.run_sync()
+                self.assertEqual(code, 2)
+                self.assertIn("brand.json", output)
+
+    def test_failed_download_writes_nothing(self):
+        with mock.patch.object(sync, "urlopen", side_effect=URLError("offline")):
+            code, output = self.run_sync(source=None)
+        self.assertEqual(code, 2)
+        self.assertIn("offline", output)
+        self.assertEqual(self.written(), [])
+
+    def test_downloads_the_pinned_commit(self):
+        archive = io.BytesIO()
+        with tarfile.open(fileobj=archive, mode="w:gz") as tar:
+            for name in (PALETTE, IMAGE):
+                tar.add(ROOT / name, f"brand-{COMMIT}/{name}")
+        archive.seek(0)
+        with mock.patch.object(sync, "urlopen", return_value=archive) as opened:
+            self.assertEqual(self.run_sync(source=None)[0], 0)
+        self.assertEqual(opened.call_args.args[0], f"https://codeload.github.com/CodeForFire/brand/tar.gz/{COMMIT}")
+        self.assertEqual((self.project / "Assets/icon.png").read_bytes(), (ROOT / IMAGE).read_bytes())
+
+    def test_damaged_download_writes_nothing(self):
+        with mock.patch.object(sync, "urlopen", return_value=io.BytesIO(b"not an archive")):
+            self.assertEqual(self.run_sync(source=None)[0], 2)
+        self.assertEqual(self.written(), [])
+
+
+if __name__ == "__main__":
+    unittest.main()
