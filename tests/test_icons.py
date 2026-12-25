@@ -94,6 +94,21 @@ class VectorDrawableTests(unittest.TestCase):
             with self.subTest(svg), self.assertRaisesRegex(ValueError, "colour"):
                 vector_drawable(svg)
 
+    def test_drawing_attributes_on_the_root_are_refused(self):
+        shape = '<path fill="#FFFFFF" d="M0,0H9V9H0Z M3,3H6V6H3Z"/>'
+        for attribute in ('fill-rule="evenodd"', 'transform="scale(2)"', 'style="fill-rule:evenodd"'):
+            svg = SVG.format(shape).replace("<svg ", f"<svg {attribute} ")
+            for convert in (vector_drawable, lambda s: tile_svg(s, False)):
+                with self.subTest(attribute), self.assertRaisesRegex(ValueError, attribute.partition("=")[0]):
+                    convert(svg)
+
+    def test_a_stroke_without_a_width_is_one_wide_as_in_svg(self):
+        for given, expected in (("", "1"), ('stroke-width="0"', "0"), ('stroke-width="2.5"', "2.5")):
+            with self.subTest(given):
+                line = SVG.format(f'<path d="M2,12H22" fill="none" stroke="#FFFFFF" {given}/>')
+                path = next(e for e in ET.fromstring(vector_drawable(line)).iter() if e.tag == "path")
+                self.assertEqual(path.get(f"{ANDROID}strokeWidth"), expected)
+
     def test_every_app_gets_the_three_layers(self):
         jobs = text_jobs()
         for app in ("fwassist", "lagebuch", "freizeichen"):

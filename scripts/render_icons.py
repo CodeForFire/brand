@@ -39,7 +39,16 @@ def make_ico(frames: dict[int, bytes]) -> bytes:
     return directory + data
 
 
+def _checked_root(glyph: str) -> ET.Element:
+    """The glyph's <svg>, which is replaced in tiles and on Android: what it sets would be lost."""
+    root = ET.fromstring(glyph)
+    if lost := root.attrib.keys() - {"viewBox", "width", "height"}:
+        raise ValueError(f"<svg> sets {sorted(lost)}: put colour, fill-rule and the like on each shape instead")
+    return root
+
+
 def _content(svg: str) -> str:
+    _checked_root(svg)
     return re.search(r"<svg[^>]*>(.*)</svg>", svg, re.DOTALL)[1].strip()
 
 
@@ -114,6 +123,8 @@ def _drawable(element: ET.Element, depth: int) -> list[str]:
         paint = {_PAINT[k]: v for k, v in element.attrib.items() if k in _PAINT and v != "none"}
         if not paint.keys() & {"fillColor", "strokeColor"}:
             raise ValueError(f"<{kind}> needs a fill or stroke colour of its own")
+        if "strokeColor" in paint:
+            paint.setdefault("strokeWidth", "1")  # the default in SVG; Android's is 0
         if element.get("fill-rule") == "evenodd":
             paint["fillType"] = "evenOdd"
         paint["pathData"] = _path_data(kind, element)
@@ -133,7 +144,7 @@ def _vector(body: list[str]) -> str:
 def vector_drawable(glyph: str) -> str:
     """The glyph on Android's 108 dp canvas, 54 dp wide, so that every launcher mask keeps it."""
     body = ['  <group android:translateX="27" android:translateY="27" android:scaleX="2.25" android:scaleY="2.25">']
-    for child in ET.fromstring(glyph):
+    for child in _checked_root(glyph):
         body += _drawable(child, 2)
     return _vector([*body, "  </group>"])
 
