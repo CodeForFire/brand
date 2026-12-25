@@ -105,6 +105,8 @@ def _write(contents: dict[Path, bytes]) -> None:
                 folder.mkdir()
                 folders.append(folder)
             temporary = target.with_name(f".{target.name}.brand-sync")
+            while temporary in contents:
+                temporary = temporary.with_name(f"{temporary.name}_")
             with temporary.open("xb") as file:  # "x" refuses a file or link that is already there
                 staged[target] = temporary
                 file.write(data)
@@ -114,8 +116,10 @@ def _write(contents: dict[Path, bytes]) -> None:
             old = target.read_bytes() if target.exists() else None
             os.replace(temporary, target)
             before[target] = old
-    except OSError as error:
+    except BaseException as error:  # Ctrl+C too
         _undo(folders, staged, before)
+        if not isinstance(error, OSError):
+            raise
         raise SyncError(f"The files could not be written, so nothing was changed: {error}") from error
 
 
@@ -124,8 +128,11 @@ def _undo(folders: list[Path], staged: dict[Path, Path], before: dict[Path, byte
         for target, old in before.items():
             if old is None:
                 target.unlink()
-            else:
-                target.write_bytes(old)
+            else:  # by way of the temporary file again: the target itself may be read-only
+                with staged[target].open("xb") as file:
+                    file.write(old)
+                shutil.copymode(target, staged[target])
+                os.replace(staged[target], target)
         for temporary in staged.values():
             temporary.unlink(missing_ok=True)
         for folder in reversed(folders):
@@ -159,12 +166,15 @@ def main(arguments: list[str] | None = None) -> int:
         if not options.check:
             _write({targets[name]: brand[source] for source, name in files})
             return 0
+        different = [name for source, name in files
+                     if not targets[name].is_file() or not _same(source, targets[name].read_bytes(), brand[source])]
     except SyncError as error:
         print(error, file=sys.stderr)
         return 2
+    except OSError as error:
+        print(f"A file could not be read: {error}", file=sys.stderr)
+        return 2
 
-    different = [name for source, name in files
-                 if not targets[name].is_file() or not _same(source, targets[name].read_bytes(), brand[source])]
     for name in different:
         print(f"{name} differs from the CodeForFire brand", file=sys.stderr)
     if different:

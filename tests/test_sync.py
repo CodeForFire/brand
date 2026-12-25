@@ -198,6 +198,72 @@ class SyncTests(unittest.TestCase):
         self.assertTrue(link.is_symlink())
         self.assertFalse((self.project / "x.axaml").exists())
 
+    def test_target_named_like_a_temporary_file_gets_its_own_content(self):
+        for order in ((".x.brand-sync", "x"), ("x", ".x.brand-sync")):
+            with self.subTest(order):
+                sources = dict(zip(order, (IMAGE, PALETTE)))
+                self.configure(*((source, target) for target, source in sources.items()))
+                self.assertEqual(self.run_sync()[0], 0)
+                self.assertEqual(self.written(), [".x.brand-sync", "x"])
+                for target, source in sources.items():
+                    self.assertEqual((self.project / target).read_bytes(), (ROOT / source).read_bytes())
+
+    def test_failure_halfway_restores_a_read_only_file(self):
+        first = self.project / "first.png"
+        first.write_text("old", encoding="utf-8")
+        first.chmod(0o444)
+        self.configure((IMAGE, "first.png"), (PALETTE, "new/Dark.axaml"))
+        replace, calls = os.replace, []
+
+        def fails_the_second_time(source, target):
+            calls.append(target)
+            if len(calls) == 2:
+                raise PermissionError("in use")
+            replace(source, target)
+
+        with mock.patch.object(os, "replace", fails_the_second_time):
+            code, output = self.run_sync()
+        self.assertEqual(code, 2)
+        self.assertIn("nothing was changed", output)
+        self.assertEqual(first.read_text(encoding="utf-8"), "old")
+        self.assertEqual(first.stat().st_mode & 0o777, 0o444)
+        self.assertEqual(self.written(), ["first.png"])
+        self.assertFalse((self.project / "new").exists())
+
+    def test_interrupt_halfway_restores_what_was_there(self):
+        replace, calls = os.replace, []
+
+        def interrupted_the_second_time(source, target):
+            calls.append(target)
+            if len(calls) == 2:
+                raise KeyboardInterrupt
+            replace(source, target)
+
+        with mock.patch.object(os, "replace", interrupted_the_second_time), self.assertRaises(KeyboardInterrupt):
+            self.run_sync()
+        self.assertEqual(self.written(), [])
+
+    @unittest.skipIf(hasattr(os, "geteuid") and os.geteuid() == 0, "root can read anything")
+    def test_file_that_cannot_be_read_is_no_difference(self):
+        self.run_sync()
+        target = self.project / "Theme/Dark.axaml"
+        target.chmod(0)
+        code, output = self.run_sync("--check")
+        self.assertEqual(code, 2)
+        self.assertIn("Dark.axaml", output)
+
+    @unittest.skipIf(hasattr(os, "geteuid") and os.geteuid() == 0, "root can read anything")
+    def test_source_that_cannot_be_read_is_explained(self):
+        source = self.project.parent / "source"
+        (source / "dist").mkdir(parents=True)
+        (source / "dist/a.xml").touch(mode=0)
+        self.configure(("dist/a.xml", "a.xml"))
+        for arguments in ((), ("--check",)):
+            with self.subTest(arguments):
+                code, output = self.run_sync(*arguments, source=source)
+                self.assertEqual(code, 2)
+                self.assertIn("a.xml", output)
+
     def test_connection_cut_during_the_download_is_explained(self):
         response = mock.MagicMock()
         response.__enter__.return_value.read.side_effect = IncompleteRead(b"half")
