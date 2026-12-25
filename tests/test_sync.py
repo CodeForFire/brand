@@ -2,6 +2,7 @@ import contextlib
 import io
 import json
 import os
+import signal
 import tarfile
 import tempfile
 import unittest
@@ -14,6 +15,7 @@ from helpers import ROOT
 import sync
 
 COMMIT = "a" * 40
+IGNORES_MODES = os.name == "nt" or os.geteuid() == 0  # Windows, or root
 PALETTE, IMAGE = "dist/avalonia/Palette.Dark.axaml", "dist/icons/lagebuch/icon-16.png"
 
 
@@ -155,7 +157,7 @@ class SyncTests(unittest.TestCase):
                 self.assertEqual(self.run_sync()[0], 2)
                 self.assertEqual(self.written(), [])
 
-    @unittest.skipIf(hasattr(os, "geteuid") and os.geteuid() == 0, "root can write anywhere")
+    @unittest.skipIf(IGNORES_MODES, "file modes do not keep anybody out here")
     def test_folder_without_write_permission_leaves_everything(self):
         (self.project / "Assets").mkdir()
         (self.project / "Assets/icon.png").write_text("old", encoding="utf-8")
@@ -225,10 +227,56 @@ class SyncTests(unittest.TestCase):
             code, output = self.run_sync()
         self.assertEqual(code, 2)
         self.assertIn("nothing was changed", output)
+        self.assertIn("in use", output)
         self.assertEqual(first.read_text(encoding="utf-8"), "old")
         self.assertEqual(first.stat().st_mode & 0o777, 0o444)
         self.assertEqual(self.written(), ["first.png"])
         self.assertFalse((self.project / "new").exists())
+
+    def test_target_below_a_folder_named_like_a_temporary_file(self):
+        for order in (("x", ".x.brand-sync/child"), (".x.brand-sync/child", "x")):
+            with self.subTest(order):
+                self.configure((IMAGE, order[0]), (PALETTE, order[1]))
+                self.assertEqual(self.run_sync()[0], 0)
+                self.assertEqual(self.written(), [".x.brand-sync/child", "x"])
+                self.assertEqual(self.run_sync("--check")[0], 0)
+
+    def test_one_failed_restore_does_not_stop_the_others(self):
+        for name in ("first.png", "second.png"):
+            (self.project / name).write_text(f"old {name}", encoding="utf-8")
+        self.configure((IMAGE, "first.png"), (IMAGE, "second.png"), (PALETTE, "new/Dark.axaml"))
+        replace, calls = os.replace, []
+
+        def fails_the_third_and_fourth_time(source, target):
+            calls.append(target)
+            if len(calls) in (3, 4):
+                raise PermissionError("in use" if len(calls) == 3 else "locked")
+            replace(source, target)
+
+        with mock.patch.object(os, "replace", fails_the_third_and_fourth_time):
+            code, output = self.run_sync()
+        self.assertEqual(code, 2)
+        for expected in ("in use", "locked", "first.png"):
+            self.assertIn(expected, output)
+        self.assertNotIn("nothing was changed", output)
+        self.assertNotIn("second.png", output)
+        self.assertEqual((self.project / "second.png").read_text(encoding="utf-8"), "old second.png")
+        self.assertEqual((self.project / ".first.png.brand-sync").read_text(encoding="utf-8"), "old first.png")
+        self.assertEqual(self.written(), [".first.png.brand-sync", "first.png", "second.png"])
+        self.assertFalse((self.project / "new").exists())
+
+    def test_ctrl_c_while_writing_waits_until_every_file_is_there(self):
+        replace = os.replace
+
+        def replaces_then_ctrl_c(source, target):
+            replace(source, target)
+            signal.raise_signal(signal.SIGINT)
+
+        handler = signal.getsignal(signal.SIGINT)
+        with mock.patch.object(os, "replace", replaces_then_ctrl_c), self.assertRaises(KeyboardInterrupt):
+            self.run_sync()
+        self.assertEqual(self.written(), ["Assets/icon.png", "Theme/Dark.axaml"])
+        self.assertIs(signal.getsignal(signal.SIGINT), handler)
 
     def test_interrupt_halfway_restores_what_was_there(self):
         replace, calls = os.replace, []
@@ -243,7 +291,7 @@ class SyncTests(unittest.TestCase):
             self.run_sync()
         self.assertEqual(self.written(), [])
 
-    @unittest.skipIf(hasattr(os, "geteuid") and os.geteuid() == 0, "root can read anything")
+    @unittest.skipIf(IGNORES_MODES, "file modes do not keep anybody out here")
     def test_file_that_cannot_be_read_is_no_difference(self):
         self.run_sync()
         target = self.project / "Theme/Dark.axaml"
@@ -252,7 +300,7 @@ class SyncTests(unittest.TestCase):
         self.assertEqual(code, 2)
         self.assertIn("Dark.axaml", output)
 
-    @unittest.skipIf(hasattr(os, "geteuid") and os.geteuid() == 0, "root can read anything")
+    @unittest.skipIf(IGNORES_MODES, "file modes do not keep anybody out here")
     def test_source_that_cannot_be_read_is_explained(self):
         source = self.project.parent / "source"
         (source / "dist").mkdir(parents=True)

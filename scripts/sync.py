@@ -15,11 +15,13 @@ was compared or changed, and says why.
 """
 
 import argparse
+import contextlib
 import io
 import json
 import os
 import re
 import shutil
+import signal
 import sys
 import tarfile
 from http.client import HTTPException
@@ -94,8 +96,22 @@ def _targets(config: Path, files: list[tuple[str, str]]) -> dict[str, Path]:
     return targets
 
 
+@contextlib.contextmanager
+def _ctrl_c_waits():
+    """Holds Ctrl+C back for a moment, so that it cannot fall between a change and the note of it."""
+    pressed = []
+    before = signal.signal(signal.SIGINT, lambda *_: pressed.append(True))
+    try:
+        yield
+    finally:
+        signal.signal(signal.SIGINT, before)
+        if pressed:
+            signal.raise_signal(signal.SIGINT)
+
+
 def _write(contents: dict[Path, bytes]) -> None:
     """Writes every file or, if one fails, puts everything back as it was."""
+    taken = {path for target in contents for path in (target, *target.parents)}
     folders: list[Path] = []
     staged: dict[Path, Path] = {}
     before: dict[Path, bytes | None] = {}
@@ -105,7 +121,7 @@ def _write(contents: dict[Path, bytes]) -> None:
                 folder.mkdir()
                 folders.append(folder)
             temporary = target.with_name(f".{target.name}.brand-sync")
-            while temporary in contents:
+            while temporary in taken:
                 temporary = temporary.with_name(f"{temporary.name}_")
             with temporary.open("xb") as file:  # "x" refuses a file or link that is already there
                 staged[target] = temporary
@@ -116,16 +132,21 @@ def _write(contents: dict[Path, bytes]) -> None:
             old = target.read_bytes() if target.exists() else None
             os.replace(temporary, target)
             before[target] = old
-    except BaseException as error:  # Ctrl+C too
-        _undo(folders, staged, before)
+    except BaseException as error:
+        failed = _undo(folders, staged, before)
+        if failed:
+            raise SyncError(f"The files could not be written: {error}. Not everything could be put back; look at "
+                            f"these with git before you go on: {'; '.join(failed)}") from error
         if not isinstance(error, OSError):
             raise
         raise SyncError(f"The files could not be written, so nothing was changed: {error}") from error
 
 
-def _undo(folders: list[Path], staged: dict[Path, Path], before: dict[Path, bytes | None]) -> None:
-    try:
-        for target, old in before.items():
+def _undo(folders: list[Path], staged: dict[Path, Path], before: dict[Path, bytes | None]) -> list[str]:
+    """Puts back whatever it can, and says what it could not."""
+    failed, leftovers = [], dict(staged)
+    for target, old in before.items():
+        try:
             if old is None:
                 target.unlink()
             else:  # by way of the temporary file again: the target itself may be read-only
@@ -133,13 +154,16 @@ def _undo(folders: list[Path], staged: dict[Path, Path], before: dict[Path, byte
                     file.write(old)
                 shutil.copymode(target, staged[target])
                 os.replace(staged[target], target)
-        for temporary in staged.values():
-            temporary.unlink(missing_ok=True)
-        for folder in reversed(folders):
-            folder.rmdir()
-    except OSError as error:
-        raise SyncError(f"The files could not be written, and not all of them could be put back: {error}. "
-                        "Look at the changes with git before you go on.") from error
+        except OSError as error:
+            failed.append(f"{target} ({error})")
+            del leftovers[target]  # may hold the only copy of the old content
+    for remove, paths in ((lambda p: p.unlink(missing_ok=True), leftovers.values()), (Path.rmdir, reversed(folders))):
+        for path in paths:
+            try:
+                remove(path)
+            except OSError as error:
+                failed.append(f"{path} ({error})")
+    return failed
 
 
 def _same(source: str, ours: bytes, theirs: bytes) -> bool:
@@ -164,7 +188,8 @@ def main(arguments: list[str] | None = None) -> int:
         if missing:
             raise SyncError(f"The brand repository has no {', '.join(missing)} at this commit")
         if not options.check:
-            _write({targets[name]: brand[source] for source, name in files})
+            with _ctrl_c_waits():
+                _write({targets[name]: brand[source] for source, name in files})
             return 0
         different = [name for source, name in files
                      if not targets[name].is_file() or not _same(source, targets[name].read_bytes(), brand[source])]
