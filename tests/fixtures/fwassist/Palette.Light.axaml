@@ -1,0 +1,117 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+  <!-- The light colours: the same keys as Palette.Dark.axaml, which says what each one is for.
+       Chosen for daylight: text reaches 4.5:1 on every surface it stands on and an edge 3:1
+       (WCAG 1.4.3, 1.4.11); ThemeContrastTests holds that for both themes. The signal red is
+       the dark theme's deep red here, because the bright one cannot be read as text on white.
+       Amber is darker for the same reason: it has to show as a line on a white drawing (#167). -->
+
+  <Color x:Key="AppBgColor">#F1F3F6</Color>
+  <Color x:Key="AppBgColor2">#F8F9FB</Color>
+  <Color x:Key="SurfaceColor">#FFFFFF</Color>
+  <Color x:Key="SurfaceRaisedColor">#FFFFFF</Color>
+  <Color x:Key="SurfaceTopColor">#E6EAEF</Color>
+
+  <Color x:Key="HairlineColor">#CDD4DD</Color>
+  <Color x:Key="BorderStrongColor">#677384</Color>
+
+  <Color x:Key="TextPrimaryColor">#10151D</Color>
+  <Color x:Key="TextSecondaryColor">#465162</Color>
+  <Color x:Key="TextMutedColor">#5C6878</Color>
+
+  <Color x:Key="SignalColor">#C71E12</Color>
+  <Color x:Key="SignalHotColor">#D63523</Color>
+  <Color x:Key="SignalDeepColor">#A3170D</Color>
+  <Color x:Key="SignalButtonColor">#D63523</Color>
+  <Color x:Key="SignalFadedColor">#00C71E12</Color>
+
+  <Color x:Key="ErrorColor">#B3261E</Color>
+
+  <Color x:Key="AmberColor">#C27400</Color>
+  <Color x:Key="AmberDeepColor">#7A4A07</Color>
+
+  <Color x:Key="AmberInkColor">#1F1404</Color>
+  <Color x:Key="AmberWashColor">#FFF1DA</Color>
+  <Color x:Key="ErrorInkColor">#260A0D</Color>
+  <Color x:Key="ErrorDeepColor">#7A2B31</Color>
+  <Color x:Key="ErrorWashColor">#FDE8E6</Color>
+  <Color x:Key="SignalWashColor">#FDE7E4</Color>
+  <Color x:Key="FocusColor">#007C8F</Color>
+
+  <Color x:Key="ActiveColor">#107840</Color>
+  <Color x:Key="IncomingColor">#1565C0</Color>
+
+  <Color x:Key="FieldColor">#FFFFFF</Color>
+  <Color x:Key="HoverColor">#D9DFE7</Color>
+  <Color x:Key="PressedColor">#CBD3DC</Color>
+  <Color x:Key="GhostHoverColor">#E1E6EC</Color>
+  <Color x:Key="SelectionColor">#40C71E12</Color>
+
+  <Color x:Key="HeaderBarTopColor">#FFFFFF</Color>
+  <Color x:Key="HeaderBarBottomColor">#F4F6F9</Color>
+  <Color x:Key="SidebarTopColor">#FFFFFF</Color>
+  <Color x:Key="SidebarBottomColor">#F1F3F6</Color>
+
+  <SolidColorBrush x:Key="SurfaceBrush" Color="{StaticResource SurfaceColor}" />
+  <SolidColorBrush x:Key="SurfaceRaisedBrush" Color="{StaticResource SurfaceRaisedColor}" />
+  <SolidColorBrush x:Key="SurfaceTopBrush" Color="{StaticResource SurfaceTopColor}" />
+  <SolidColorBrush x:Key="HairlineBrush" Color="{StaticResource HairlineColor}" />
+  <SolidColorBrush x:Key="BorderStrongBrush" Color="{StaticResource BorderStrongColor}" />
+
+  <SolidColorBrush x:Key="TextPrimaryBrush" Color="{StaticResource TextPrimaryColor}" />
+  <SolidColorBrush x:Key="TextSecondaryBrush" Color="{StaticResource TextSecondaryColor}" />
+  <SolidColorBrush x:Key="TextMutedBrush" Color="{StaticResource TextMutedColor}" />
+
+  <SolidColorBrush x:Key="SignalBrush" Color="{StaticResource SignalColor}" />
+  <SolidColorBrush x:Key="SignalHotBrush" Color="{StaticResource SignalHotColor}" />
+  <SolidColorBrush x:Key="ErrorBrush" Color="{StaticResource ErrorColor}" />
+  <SolidColorBrush x:Key="AmberBrush" Color="{StaticResource AmberColor}" />
+  <SolidColorBrush x:Key="AmberDeepBrush" Color="{StaticResource AmberDeepColor}" />
+  <SolidColorBrush x:Key="AmberInkBrush" Color="{StaticResource AmberInkColor}" />
+  <SolidColorBrush x:Key="AmberWashBrush" Color="{StaticResource AmberWashColor}" />
+  <SolidColorBrush x:Key="ErrorInkBrush" Color="{StaticResource ErrorInkColor}" />
+  <SolidColorBrush x:Key="ErrorDeepBrush" Color="{StaticResource ErrorDeepColor}" />
+  <SolidColorBrush x:Key="ErrorWashBrush" Color="{StaticResource ErrorWashColor}" />
+  <SolidColorBrush x:Key="SignalWashBrush" Color="{StaticResource SignalWashColor}" />
+  <SolidColorBrush x:Key="SignalDeepBrush" Color="{StaticResource SignalDeepColor}" />
+  <SolidColorBrush x:Key="ActiveBrush" Color="{StaticResource ActiveColor}" />
+  <SolidColorBrush x:Key="IncomingBrush" Color="{StaticResource IncomingColor}" />
+  <SolidColorBrush x:Key="FocusBrush" Color="{StaticResource FocusColor}" />
+
+  <SolidColorBrush x:Key="AppBgBrush" Color="{StaticResource AppBgColor}" />
+  <SolidColorBrush x:Key="FieldBrush" Color="{StaticResource FieldColor}" />
+  <SolidColorBrush x:Key="HoverBrush" Color="{StaticResource HoverColor}" />
+  <SolidColorBrush x:Key="PressedBrush" Color="{StaticResource PressedColor}" />
+  <SolidColorBrush x:Key="GhostHoverBrush" Color="{StaticResource GhostHoverColor}" />
+  <SolidColorBrush x:Key="SelectionBrush" Color="{StaticResource SelectionColor}" />
+
+  <SolidColorBrush x:Key="SystemControlFocusVisualPrimaryBrush" Color="{StaticResource FocusColor}" />
+  <SolidColorBrush x:Key="SystemControlFocusVisualSecondaryBrush" Color="{StaticResource AppBgColor}" />
+
+  <LinearGradientBrush x:Key="AppBackgroundBrush" StartPoint="0%,0%" EndPoint="0%,100%">
+    <GradientStop Color="{StaticResource AppBgColor2}" Offset="0" />
+    <GradientStop Color="{StaticResource AppBgColor}" Offset="1" />
+  </LinearGradientBrush>
+
+  <LinearGradientBrush x:Key="HeaderBarBrush" StartPoint="0%,0%" EndPoint="0%,100%">
+    <GradientStop Color="{StaticResource HeaderBarTopColor}" Offset="0" />
+    <GradientStop Color="{StaticResource HeaderBarBottomColor}" Offset="1" />
+  </LinearGradientBrush>
+
+  <LinearGradientBrush x:Key="SignalGradientBrush" StartPoint="0%,0%" EndPoint="0%,100%">
+    <GradientStop Color="{StaticResource SignalHotColor}" Offset="0" />
+    <GradientStop Color="{StaticResource SignalDeepColor}" Offset="1" />
+  </LinearGradientBrush>
+
+  <LinearGradientBrush x:Key="SignalButtonBrush" StartPoint="0%,0%" EndPoint="0%,100%">
+    <GradientStop Color="{StaticResource SignalButtonColor}" Offset="0" />
+    <GradientStop Color="{StaticResource SignalDeepColor}" Offset="1" />
+  </LinearGradientBrush>
+
+  <LinearGradientBrush x:Key="SidebarBrush" StartPoint="0%,0%" EndPoint="0%,100%">
+    <GradientStop Color="{StaticResource SidebarTopColor}" Offset="0" />
+    <GradientStop Color="{StaticResource SidebarBottomColor}" Offset="1" />
+  </LinearGradientBrush>
+
+</ResourceDictionary>

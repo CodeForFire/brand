@@ -1,0 +1,13 @@
+version: 2
+# Every ecosystem waits seven days before proposing a new release (`cooldown`), so a compromised
+# version that is caught and yanked in its first days never reaches a pull request. Security
+# updates ignore the cooldown.
+updates:
+  # Keeps the SHA-pinned GitHub Actions current.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 10
+    cooldown:
+      default-days: 7
