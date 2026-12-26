@@ -233,6 +233,28 @@ class SyncTests(unittest.TestCase):
         self.assertEqual(self.written(), ["first.png"])
         self.assertFalse((self.project / "new").exists())
 
+    # Windows refuses to delete a read-only file. Left behind, it would also block the next sync.
+    def test_failure_leaves_no_temporary_file_of_a_read_only_target(self):
+        target = self.project / "first.png"
+        target.write_text("old", encoding="utf-8")
+        target.chmod(0o444)
+        self.configure((IMAGE, "first.png"))
+        unlink = Path.unlink
+
+        def like_windows(path, missing_ok=False):
+            if path.exists() and not path.stat().st_mode & 0o200:
+                raise PermissionError("read-only")
+            unlink(path, missing_ok=missing_ok)
+
+        with mock.patch.object(os, "replace", side_effect=PermissionError("in use")), \
+                mock.patch.object(Path, "unlink", like_windows):
+            code, output = self.run_sync()
+        self.assertEqual(code, 2)
+        self.assertIn("nothing was changed", output)
+        self.assertEqual(self.written(), ["first.png"])
+        self.assertEqual(target.read_text(encoding="utf-8"), "old")
+        self.assertEqual(target.stat().st_mode & 0o777, 0o444)
+
     def test_target_below_a_folder_named_like_a_temporary_file(self):
         for order in (("x", ".x.brand-sync/child"), (".x.brand-sync/child", "x")):
             with self.subTest(order):
