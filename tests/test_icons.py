@@ -1,8 +1,11 @@
 import struct
 import unittest
 import xml.etree.ElementTree as ET
+from unittest import mock
 
 from helpers import ROOT
+import render_icons
+from overview import overview
 from render_icons import app_master, make_ico, raster_jobs, render_png, text_jobs, tile_svg, vector_drawable
 
 ANDROID = "{http://schemas.android.com/apk/res/android}"
@@ -52,9 +55,26 @@ class RasterTests(unittest.TestCase):
 
 class TileTests(unittest.TestCase):
     def test_square_tile_reaches_the_edge_and_macos_does_not(self):
-        flat, mac = ET.fromstring(tile_svg(SQUARE, False)), ET.fromstring(tile_svg(SQUARE, True))
+        flat, mac = ET.fromstring(tile_svg(SQUARE, False, 0.625)), ET.fromstring(tile_svg(SQUARE, True, 0.625))
         self.assertEqual((flat[0].get("width"), flat[0].get("rx"), flat[0].get("fill")), ("1024", None, "#C71E12"))
         self.assertEqual((mac[0].get("x"), mac[0].get("width"), mac[0].get("rx")), ("100", "824", "185"))
+
+    def test_each_app_keeps_the_size_of_its_symbol(self):
+        """FwAssist's symbol fills 0.75 of the tile, as in the icon it had before, the others 0.625."""
+        larger = ("translate(128 128) scale(32)", "translate(203 203) scale(25.75)")
+        smaller = ("translate(192 192) scale(26.6667)", "translate(254.5 254.5) scale(21.4583)")
+        jobs = raster_jobs()
+        with mock.patch.object(render_icons, "render_png", lambda svg, size: svg.encode()):
+            for app, (flat, mac) in (("fwassist", larger), ("lagebuch", smaller), ("freizeichen", smaller)):
+                for file, transform in (("tile-512", flat), ("tile-1024", flat), ("macos-1024", mac)):
+                    with self.subTest(app=app, file=file):
+                        svg = jobs[f"dist/icons/{app}/{file}.png"][1]().decode()
+                        self.assertIn(f'<g transform="{transform}">', svg)
+
+    def test_the_overview_shows_the_same_tiles(self):
+        picture = overview()
+        self.assertEqual(picture.count('<g transform="translate(128 128) scale(32)">'), 1)
+        self.assertEqual(picture.count('<g transform="translate(192 192) scale(26.6667)">'), 2)
 
 
 class VectorDrawableTests(unittest.TestCase):
@@ -98,7 +118,7 @@ class VectorDrawableTests(unittest.TestCase):
         shape = '<path fill="#FFFFFF" d="M0,0H9V9H0Z M3,3H6V6H3Z"/>'
         for attribute in ('fill-rule="evenodd"', 'transform="scale(2)"', 'style="fill-rule:evenodd"'):
             svg = SVG.format(shape).replace("<svg ", f"<svg {attribute} ")
-            for convert in (vector_drawable, lambda s: tile_svg(s, False)):
+            for convert in (vector_drawable, lambda s: tile_svg(s, False, 0.625)):
                 with self.subTest(attribute), self.assertRaisesRegex(ValueError, attribute.partition("=")[0]):
                     convert(svg)
 

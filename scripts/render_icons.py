@@ -19,6 +19,10 @@ APPS = ("fwassist", "lagebuch", "freizeichen")
 # its grey edge up to 48 px to hold on a light taskbar.
 DESKTOP_SMALL_UP_TO = {"lagebuch": 48, "freizeichen": 24}
 
+# How much of the tile's edge the 24-unit grid of an app's glyph.svg takes. FwAssist's is larger, as in
+# the icon it had before this repository.
+GLYPH_SHARE = {"fwassist": 0.75, "lagebuch": 0.625, "freizeichen": 0.625}
+
 ICO_SIZES = (16, 20, 24, 32, 40, 48, 64, 128, 256)
 PNG_SIZES = (16, 24, 32, 48, 64, 128, 256, 512, 1024)
 
@@ -52,10 +56,10 @@ def _content(svg: str) -> str:
     return re.search(r"<svg[^>]*>(.*)</svg>", svg, re.DOTALL)[1].strip()
 
 
-def tile_svg(glyph: str, macos: bool) -> str:
+def tile_svg(glyph: str, macos: bool, glyph_share: float) -> str:
     """The white glyph on red: full-bleed, or as the rounded tile macOS expects ready-made."""
     edge = 824 if macos else 1024
-    glyph_edge = edge * 0.625
+    glyph_edge = edge * glyph_share
     offset = (1024 - glyph_edge) / 2
     tile = (f'<rect x="100" y="100" width="824" height="824" rx="185" fill="{RED}"/>' if macos
             else f'<rect width="1024" height="1024" fill="{RED}"/>')
@@ -175,14 +179,15 @@ def raster_jobs(root: Path = ROOT) -> dict[str, tuple[list[Path], Callable[[], b
         jobs[target] = (sorted({choose(s) for s in sizes}),
                         lambda: make_ico({s: render_png(_read(choose(s)), s) for s in sizes}))
 
-    def tile(target: str, glyph: Path, macos: bool, size: int) -> None:
-        jobs[target] = ([glyph], lambda: render_png(tile_svg(_read(glyph), macos), size))
+    def tile(target: str, app: str, macos: bool, size: int) -> None:
+        glyph = root / "icons" / app / "glyph.svg"
+        jobs[target] = ([glyph], lambda: render_png(tile_svg(_read(glyph), macos, GLYPH_SHARE[app]), size))
 
     for app in APPS:
-        folder, glyph = f"dist/icons/{app}", root / "icons" / app / "glyph.svg"
-        tile(f"{folder}/tile-512.png", glyph, False, 512)
-        tile(f"{folder}/tile-1024.png", glyph, False, 1024)
-        tile(f"{folder}/macos-1024.png", glyph, True, 1024)
+        folder = f"dist/icons/{app}"
+        tile(f"{folder}/tile-512.png", app, False, 512)
+        tile(f"{folder}/tile-1024.png", app, False, 1024)
+        tile(f"{folder}/macos-1024.png", app, True, 1024)
         if app in DESKTOP_SMALL_UP_TO:
             ico(f"{folder}/icon.ico", partial(app_master, app, root=root), ICO_SIZES)
             for size in PNG_SIZES:
