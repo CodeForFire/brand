@@ -9,7 +9,7 @@ import unittest
 from http.client import IncompleteRead
 from pathlib import Path
 from unittest import mock
-from urllib.error import URLError
+from urllib.error import HTTPError, URLError
 
 from helpers import ROOT
 import sync
@@ -17,6 +17,17 @@ import sync
 COMMIT = "a" * 40
 IGNORES_MODES = os.name == "nt" or os.geteuid() == 0  # Windows, or root
 PALETTE, IMAGE = "dist/avalonia/Palette.Dark.axaml", "dist/icons/lagebuch/icon-16.png"
+
+
+def release(*names: str, commit: str | None = COMMIT) -> io.BytesIO:
+    """An archive as GitHub makes it: git writes the commit into the header."""
+    archive = io.BytesIO()
+    headers = {"comment": commit} if commit else {}
+    with tarfile.open(fileobj=archive, mode="w:gz", format=tarfile.PAX_FORMAT, pax_headers=headers) as tar:
+        for name in names:
+            tar.add(ROOT / name, f"brand-1.0.0/{name}")
+    archive.seek(0)
+    return archive
 
 
 class SyncTests(unittest.TestCase):
@@ -27,8 +38,8 @@ class SyncTests(unittest.TestCase):
         self.project.mkdir()
         self.configure((PALETTE, "Theme/Dark.axaml"), (IMAGE, "Assets/icon.png"))
 
-    def configure(self, *files, commit=COMMIT):
-        config = {"version": "v1.0.0", "commit": commit, "files": [{"from": f, "to": t} for f, t in files]}
+    def configure(self, *files, commit=COMMIT, version="v1.0.0"):
+        config = {"version": version, "commit": commit, "files": [{"from": f, "to": t} for f, t in files]}
         (self.project / "brand.json").write_text(json.dumps(config), encoding="utf-8")
 
     def run_sync(self, *arguments, source: Path | None = ROOT) -> tuple[int, str]:
@@ -106,8 +117,19 @@ class SyncTests(unittest.TestCase):
                 self.configure((PALETTE, "x"), commit=commit)
                 self.assertEqual(self.run_sync()[0], 2)
 
+    def test_version_has_to_be_the_tag_of_a_release(self):
+        for version in ("main", "1.0.0", "v1.0", "v1.0.0\n", "v1.0.0/../main", "refs/pull/1/head", COMMIT, "", 1,
+                        None):
+            with self.subTest(version), mock.patch.object(sync, "urlopen") as opened:
+                self.configure((PALETTE, "x"), version=version)
+                code, output = self.run_sync(source=None)
+                self.assertEqual(code, 2)
+                self.assertIn('"version"', output)
+                opened.assert_not_called()
+
     def test_broken_config_is_explained(self):
-        for text in ("{", "[]", "{}", '{"commit": "' + COMMIT + '", "files": [{"from": "x"}]}'):
+        for text in ("{", "[]", "{}", '{"commit": "' + COMMIT + '", "files": []}',
+                     '{"commit": "' + COMMIT + '", "files": [{"from": "x"}]}'):
             with self.subTest(text):
                 (self.project / "brand.json").write_text(text, encoding="utf-8")
                 code, output = self.run_sync()
@@ -121,16 +143,33 @@ class SyncTests(unittest.TestCase):
         self.assertIn("offline", output)
         self.assertEqual(self.written(), [])
 
-    def test_downloads_the_pinned_commit(self):
-        archive = io.BytesIO()
-        with tarfile.open(fileobj=archive, mode="w:gz") as tar:
-            for name in (PALETTE, IMAGE):
-                tar.add(ROOT / name, f"brand-{COMMIT}/{name}")
-        archive.seek(0)
-        with mock.patch.object(sync, "urlopen", return_value=archive) as opened:
-            self.assertEqual(self.run_sync(source=None)[0], 0)
-        self.assertEqual(opened.call_args.args[0], f"https://codeload.github.com/CodeForFire/brand/tar.gz/{COMMIT}")
+    def test_downloads_the_tag_of_the_release(self):
+        with mock.patch.object(sync, "urlopen", return_value=release(PALETTE, IMAGE)) as opened:
+            self.assertEqual(self.run_sync(source=None), (0, ""))
+        self.assertEqual(opened.call_args.args[0],
+                         "https://codeload.github.com/CodeForFire/brand/tar.gz/refs/tags/v1.0.0")
         self.assertEqual((self.project / "Assets/icon.png").read_bytes(), (ROOT / IMAGE).read_bytes())
+
+    def test_commit_that_is_not_the_release_is_refused(self):
+        """GitHub serves commits of forks under this repository's address, so any commit can be pinned."""
+        for arguments in ((), ("--check",)):
+            for actual in ("b" * 40, None):
+                with self.subTest(arguments=arguments, actual=actual), \
+                        mock.patch.object(sync, "urlopen", return_value=release(PALETTE, IMAGE, commit=actual)):
+                    code, output = self.run_sync(*arguments, source=None)
+                    self.assertEqual(code, 2)
+                    self.assertIn("v1.0.0", output)
+                    self.assertIn(COMMIT, output)
+                    self.assertEqual(self.written(), [])
+
+    def test_version_without_a_release_is_explained(self):
+        missing = HTTPError("https://codeload.github.com", 404, "Not Found", None, None)
+        self.addCleanup(missing.close)
+        with mock.patch.object(sync, "urlopen", side_effect=missing):
+            code, output = self.run_sync(source=None)
+        self.assertEqual(code, 2)
+        self.assertIn("no release v1.0.0", output)
+        self.assertEqual(self.written(), [])
 
     def test_damaged_download_writes_nothing(self):
         with mock.patch.object(sync, "urlopen", return_value=io.BytesIO(b"not an archive")):
@@ -349,12 +388,8 @@ class SyncTests(unittest.TestCase):
         self.assertEqual(self.run_sync("--check")[0], 0)
 
     def test_dot_slash_in_a_source_works_with_a_download_too(self):
-        archive = io.BytesIO()
-        with tarfile.open(fileobj=archive, mode="w:gz") as tar:
-            tar.add(ROOT / PALETTE, f"brand-{COMMIT}/{PALETTE}")
-        archive.seek(0)
         self.configure((f"./{PALETTE}", "x.axaml"))
-        with mock.patch.object(sync, "urlopen", return_value=archive):
+        with mock.patch.object(sync, "urlopen", return_value=release(PALETTE)):
             self.assertEqual(self.run_sync(source=None)[0], 0)
 
 

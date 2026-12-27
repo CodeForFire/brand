@@ -10,7 +10,7 @@ import subprocess
 import tempfile
 from pathlib import Path
 
-from render_icons import APPS, app_master, tile_svg
+from render_icons import APPS, GLYPH_SHARE, app_master, tile_svg
 from tokens import load_palette
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -50,8 +50,9 @@ def overview() -> str:
     for i, app in enumerate(APPS):
         x = 980 + i * 200
         glyph = (ROOT / "icons" / app / "glyph.svg").read_text(encoding="utf-8")
+        tile = tile_svg(glyph, macos=False, glyph_share=GLYPH_SHARE[app])
         parts += [f'<clipPath id="tile{i}"><rect x="{x}" y="50" width="140" height="140" rx="32"/></clipPath>',
-                  f'<g clip-path="url(#tile{i})">{_place(tile_svg(glyph, macos=False), x, 50, 140)}</g>',
+                  f'<g clip-path="url(#tile{i})">{_place(tile, x, 50, 140)}</g>',
                   _text(x, 222, 22, quiet, NAMES[app])]
     for i, app in enumerate(("lagebuch", "freizeichen")):
         parts.append(_place(app_master(app, 128).read_text(encoding="utf-8"), 1180 + i * 200, 245, 96))

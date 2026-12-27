@@ -87,8 +87,8 @@ icon stay ours. Avalonia draws its own controls, so try out first whether glass 
 ## Use it in a project
 
 1. Copy `scripts/sync.py` into the scripts folder of the project, as `brand-sync.py`.
-2. Add a `brand.json` at the root. `commit` is the full hash of the release and decides what is fetched;
-   `version` is there for people.
+2. Add a `brand.json` at the root. `version` is the tag of the release to fetch, and `commit` the full
+   hash of its commit. The script refuses a commit that is not that release, such as one from a fork.
 
    ```json
    {
@@ -106,7 +106,7 @@ icon stay ours. Avalonia draws its own controls, so try out first whether glass 
 3. Run `python3 scripts/brand-sync.py` and commit the result.
 4. Run `python3 scripts/brand-sync.py --check` in CI. It fails when someone has edited a copy.
 
-To update, change `version` and `commit`, run the script again and open a pull request with
+To update, change `version` and `commit` together, run the script again and open a pull request with
 screenshots from before and after.
 
 An Avalonia app keeps for itself: the font families (`DisplayFont`, `BodyFont`, `MonoFont`), because
