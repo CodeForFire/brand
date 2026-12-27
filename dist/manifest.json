@@ -1,142 +1,142 @@
 {
   "dist/icons/freizeichen/icon-1024.png": {
     "file": "b065083bc234b6ab534cec4db0917fc01efe2ee310eb253d8b81b28358e9ce4c",
-    "sources": "807ddb3d039611ab2fea5fb301c7b2cf157d868b34dabb836e9f364e00b0d188"
+    "sources": "d77ea4901264f173054e2cca492a918d1a6efbdb90fbb197baa580a46d0fe9a6"
   },
   "dist/icons/freizeichen/icon-128.png": {
     "file": "022c4526a2f11f6b5809d4625d3871eb71dcf2b60148415aec7553868c91af8f",
-    "sources": "807ddb3d039611ab2fea5fb301c7b2cf157d868b34dabb836e9f364e00b0d188"
+    "sources": "d77ea4901264f173054e2cca492a918d1a6efbdb90fbb197baa580a46d0fe9a6"
   },
   "dist/icons/freizeichen/icon-16.png": {
     "file": "62383d5644578a774f7b878c4230813af7edb52d884ef4725aed591985843cda",
-    "sources": "752260b9e4d3b40d8353835ad9dd818b3b5baefe6838e102c205b6c4e953a386"
+    "sources": "fdc6002f9888587456c9253b877d9a3902cf691284b7dac073aeae6f9d4150e2"
   },
   "dist/icons/freizeichen/icon-24.png": {
     "file": "0d982b9e13b36765aea65e572773d2596ef25860c44c7aa48ba469642d5df83d",
-    "sources": "eff9a9a4ce8147dcd7afbf26c9b203ae48924703b8ca11bb72b2fe145197c20c"
+    "sources": "218bd3af550c84f95d31419995120285ed6cc0ea8ca8878b13bfffc490f3f8cc"
   },
   "dist/icons/freizeichen/icon-256.png": {
     "file": "6a4aed079232d5efd23e6978f0bea7139fc500832057afaa218bab05dd00dd79",
-    "sources": "807ddb3d039611ab2fea5fb301c7b2cf157d868b34dabb836e9f364e00b0d188"
+    "sources": "d77ea4901264f173054e2cca492a918d1a6efbdb90fbb197baa580a46d0fe9a6"
   },
   "dist/icons/freizeichen/icon-32.png": {
     "file": "d0062b2ee95319c1cbf312ac547ec36cff52fd706966b93691701ab37b8ec0ae",
-    "sources": "807ddb3d039611ab2fea5fb301c7b2cf157d868b34dabb836e9f364e00b0d188"
+    "sources": "d77ea4901264f173054e2cca492a918d1a6efbdb90fbb197baa580a46d0fe9a6"
   },
   "dist/icons/freizeichen/icon-48.png": {
     "file": "5276914c9eb130cfbbfb1559df8db5eaaabfe6d21a6bc96136ae26be1a3421ce",
-    "sources": "807ddb3d039611ab2fea5fb301c7b2cf157d868b34dabb836e9f364e00b0d188"
+    "sources": "d77ea4901264f173054e2cca492a918d1a6efbdb90fbb197baa580a46d0fe9a6"
   },
   "dist/icons/freizeichen/icon-512.png": {
     "file": "ac6156ecd6715abc21072cec2e008ee5b61071e46909a65361135f598a6fb6fb",
-    "sources": "807ddb3d039611ab2fea5fb301c7b2cf157d868b34dabb836e9f364e00b0d188"
+    "sources": "d77ea4901264f173054e2cca492a918d1a6efbdb90fbb197baa580a46d0fe9a6"
   },
   "dist/icons/freizeichen/icon-64.png": {
     "file": "de501222de5ec10659cc78e1ad58ab904d0c756f82919afc3c4b6f535c5476ce",
-    "sources": "807ddb3d039611ab2fea5fb301c7b2cf157d868b34dabb836e9f364e00b0d188"
+    "sources": "d77ea4901264f173054e2cca492a918d1a6efbdb90fbb197baa580a46d0fe9a6"
   },
   "dist/icons/freizeichen/icon.ico": {
     "file": "09048be0982e69c0b1bad6046b41013171747091028d23c37faa1ac4e25ff123",
-    "sources": "c3e0917f899ab5266406082857a49160e3d75179a82a5a34243828db67683479"
+    "sources": "61c98da79d4b754f13622b94c6e81d0a8321fb3db7d7d7278090249196c86020"
   },
   "dist/icons/freizeichen/macos-1024.png": {
     "file": "388a4d068bf95054492414ca106ab700fdced64bb3d6d0588c6f3bd99b5e6888",
-    "sources": "eb1c62594cfd26242e45710b9d21f969febbd857ac67dcc4894615c72eaf8e6c"
+    "sources": "7230461dffaa97f3f0d42f6275ed0557afe3b30cae6c3d23343f3c277223ae8d"
   },
   "dist/icons/freizeichen/tile-1024.png": {
     "file": "420e12e7133feaeeddc7343ae7d6f1180f26836803cc109cfb37a7ff1d49185a",
-    "sources": "eb1c62594cfd26242e45710b9d21f969febbd857ac67dcc4894615c72eaf8e6c"
+    "sources": "7230461dffaa97f3f0d42f6275ed0557afe3b30cae6c3d23343f3c277223ae8d"
   },
   "dist/icons/freizeichen/tile-512.png": {
-    "file": "e02a4878c150699e0038bfb5d3bf10a80a1ca9778f053834a33b6a460ef453da",
-    "sources": "eb1c62594cfd26242e45710b9d21f969febbd857ac67dcc4894615c72eaf8e6c"
+    "file": "23faf79b32a7ba095f4641f5eb889596403f737379c9b4f47aef48874edf9f05",
+    "sources": "7230461dffaa97f3f0d42f6275ed0557afe3b30cae6c3d23343f3c277223ae8d"
   },
   "dist/icons/fwassist/macos-1024.png": {
     "file": "ef5fd78a59990be415664a91efcb1c56c9d3eed9841d410a5388dd93143f80d9",
-    "sources": "c9d7d456ffdf8169fdb6883384579914b7eef8dc719a8201f44edba026971d35"
+    "sources": "8818f8888dc048e0e9a532eaa2e892907e35ed8b45aa613931da2a251a5b037c"
   },
   "dist/icons/fwassist/tile-1024.png": {
     "file": "11f3ec3060598fb55656ed1a0c060575a2a725a69a95c051ddd3008b2e658428",
-    "sources": "c9d7d456ffdf8169fdb6883384579914b7eef8dc719a8201f44edba026971d35"
+    "sources": "8818f8888dc048e0e9a532eaa2e892907e35ed8b45aa613931da2a251a5b037c"
   },
   "dist/icons/fwassist/tile-512.png": {
-    "file": "e233c1156fb5c419b2b07c8e03546b75d0803376b9f064892cf5c082c41b4344",
-    "sources": "c9d7d456ffdf8169fdb6883384579914b7eef8dc719a8201f44edba026971d35"
+    "file": "ed416aeca4dbdc5d94d6f86ea9d848edb561fbd858e095e1c0e07ce202d84c3a",
+    "sources": "8818f8888dc048e0e9a532eaa2e892907e35ed8b45aa613931da2a251a5b037c"
   },
   "dist/icons/lagebuch/icon-1024.png": {
     "file": "b2bcdf707025b9fd2ffcb0e7982c3be922de1eaf8b231c2313a867497df26a4f",
-    "sources": "2b458fbdd3fb27161a2d8c53cafb84d94a2d88d8f63cf098b487d4817d2d19a0"
+    "sources": "e1412d86ab8d169c06ff8f059b419173f7258a39607e1fefe35f1eb6335f9bf5"
   },
   "dist/icons/lagebuch/icon-128.png": {
     "file": "e13a9c962922ac3afa7e49a70175a2547e581560b973bb98c3338d1701a06f2c",
-    "sources": "2b458fbdd3fb27161a2d8c53cafb84d94a2d88d8f63cf098b487d4817d2d19a0"
+    "sources": "e1412d86ab8d169c06ff8f059b419173f7258a39607e1fefe35f1eb6335f9bf5"
   },
   "dist/icons/lagebuch/icon-16.png": {
     "file": "995ad8bb1b9acf774c9ef4cd1e1b17e8c86d266dd2d8aa6c07423f1d4031092b",
-    "sources": "4ec900acef719fa17a2d7effa10480e2ac5193630e100bc1d48c88934d1afb29"
+    "sources": "4cb31ed6f4887362318efa6f9f3bf15205987ca9ffd30f0f5591792c77df40f5"
   },
   "dist/icons/lagebuch/icon-24.png": {
     "file": "11feb27e2e809cbc6e64b7c7e45bcad01dadfb54decd2a2a802b2aff97ee1d25",
-    "sources": "46c06f7da8757f6e5f5bf8415d7e84ebb0cfd98ecfb92f5e0a8fc329bf143234"
+    "sources": "36f1c5e0370ef57ee08103f84650c16fa224d1194546145cd80e481f8a7f27f6"
   },
   "dist/icons/lagebuch/icon-256.png": {
     "file": "e11fa67874fd7728ee3a6f54756c5634783437c70a2c061b1a9faf16509bde70",
-    "sources": "2b458fbdd3fb27161a2d8c53cafb84d94a2d88d8f63cf098b487d4817d2d19a0"
+    "sources": "e1412d86ab8d169c06ff8f059b419173f7258a39607e1fefe35f1eb6335f9bf5"
   },
   "dist/icons/lagebuch/icon-32.png": {
     "file": "258e2a1a9627a23be84d87b80db1a406ae958c445f80648d002f665f1b340e2d",
-    "sources": "46c06f7da8757f6e5f5bf8415d7e84ebb0cfd98ecfb92f5e0a8fc329bf143234"
+    "sources": "36f1c5e0370ef57ee08103f84650c16fa224d1194546145cd80e481f8a7f27f6"
   },
   "dist/icons/lagebuch/icon-48.png": {
     "file": "152b8d4b63d7460c0edfb4295cd3a96d6d95ffeef26fd8dd455851b236623bae",
-    "sources": "46c06f7da8757f6e5f5bf8415d7e84ebb0cfd98ecfb92f5e0a8fc329bf143234"
+    "sources": "36f1c5e0370ef57ee08103f84650c16fa224d1194546145cd80e481f8a7f27f6"
   },
   "dist/icons/lagebuch/icon-512.png": {
     "file": "1daf87de0d82b683a3f72e976309af9f09f6560625c0504ca754262fc9356d63",
-    "sources": "2b458fbdd3fb27161a2d8c53cafb84d94a2d88d8f63cf098b487d4817d2d19a0"
+    "sources": "e1412d86ab8d169c06ff8f059b419173f7258a39607e1fefe35f1eb6335f9bf5"
   },
   "dist/icons/lagebuch/icon-64.png": {
     "file": "8737f2cf5db441f771e566da7a3d016d09488071121a59ea3935395c88fc5bf8",
-    "sources": "2b458fbdd3fb27161a2d8c53cafb84d94a2d88d8f63cf098b487d4817d2d19a0"
+    "sources": "e1412d86ab8d169c06ff8f059b419173f7258a39607e1fefe35f1eb6335f9bf5"
   },
   "dist/icons/lagebuch/icon.ico": {
     "file": "2196a2e56db6e9a7660874bd383d3a014b33df0875c531e5c3e5a7341606b1ff",
-    "sources": "1dda32b4ab73a3e851a19628254deff3ab072641c43a226a4c0373bc9ca5c36e"
+    "sources": "8a44d48e2dee4cf0506b45d70877af363586ce12e87eb152be0c807ca915591c"
   },
   "dist/icons/lagebuch/macos-1024.png": {
     "file": "f09a6263ba78400096c7657ee6c5fb36b1656344e74c3c1f1c7e923e3bad10ce",
-    "sources": "26f773362170669c1030ad33faf420582ac5daa543a2865973ace8b88c1be450"
+    "sources": "159b2b41d1d3614861c995c1f4391426a12c2eb5cd5081472827b27c27b53d00"
   },
   "dist/icons/lagebuch/tile-1024.png": {
     "file": "527cc908deb0d8d6653c50a5259335f76e2b8249e776f66df6dc9eaf2e2dfb6d",
-    "sources": "26f773362170669c1030ad33faf420582ac5daa543a2865973ace8b88c1be450"
+    "sources": "159b2b41d1d3614861c995c1f4391426a12c2eb5cd5081472827b27c27b53d00"
   },
   "dist/icons/lagebuch/tile-512.png": {
-    "file": "12b936a362b10b99b3b7f4ca69b00b901a7aa1dbce943ff1cd7bc48314612821",
-    "sources": "26f773362170669c1030ad33faf420582ac5daa543a2865973ace8b88c1be450"
+    "file": "39d719fa0bda4774fdd50b7b387b804f152d365a0842d348c8d0b28509a972e3",
+    "sources": "159b2b41d1d3614861c995c1f4391426a12c2eb5cd5081472827b27c27b53d00"
   },
   "dist/logo/badge-1024.png": {
     "file": "d99a58864b5dec6b43ce0d0aaea4ce1df47995785983075dddb2fc779befec6a",
-    "sources": "149c77e7918ce9d327a7c2edfc5ebf2a3bdc6ef0b0d90f3af9d382c9d1988c0e"
+    "sources": "612d2f9e72c692367455ccb40cb9c5649dae006636894a586cb0046c802927c2"
   },
   "dist/logo/badge-512.png": {
     "file": "086785ae5b9dfd498b20d1336a235748a4a4cfbb55b5118c52fffdc1445afa57",
-    "sources": "149c77e7918ce9d327a7c2edfc5ebf2a3bdc6ef0b0d90f3af9d382c9d1988c0e"
+    "sources": "612d2f9e72c692367455ccb40cb9c5649dae006636894a586cb0046c802927c2"
   },
   "dist/logo/favicon-180.png": {
     "file": "b2303bea0c829ba783e003ee8beb4c316e45c1e9b906f66ba47e8194c7833ca0",
-    "sources": "e1ec038f88b27ed56fb81d8d42de44fc7a751915f2dcaa0cff633efe57e442c8"
+    "sources": "1d2d21f6708a0aca39758b1d26c631a8443e0ad568e5779d31add6c55d915533"
   },
   "dist/logo/favicon.ico": {
     "file": "ee4d86418759ccc5f9c017f1827bb4de2bb10a9c4cc29c3527c6e7d750842348",
-    "sources": "417a3089b701cfb6f472dc422f420b80c3a002d799f050df4ccb15a4a8a715c0"
+    "sources": "996889252c0d44be27f42612599df166c45c658122000effc537eedcb9144149"
   },
   "dist/logo/on-dark-256.png": {
     "file": "64a286ba75bbf2efddc1e28a486ad818904548247d48e8b92eef31f35ba3ff67",
-    "sources": "035043e764e08f5dc4c6b47683c1ec6e75c00b099b2014cdde85e357d6cd0ce8"
+    "sources": "76597a2ca07b1a4d31d5fc2a0b9aebfd80dee93957d7f7ef38d3f88ba47d3ac2"
   },
   "dist/logo/on-light-256.png": {
     "file": "abc7beb9e6b4149dd0c2ae445b363b877cbee95d1818973b7d265532629e04f0",
-    "sources": "8433e228d769c70dd06b3c25fc94a8dee8326f612d1e7c899d8d7bb3a3e2ca31"
+    "sources": "949b7fbef857407b5d41a914166735734db833abd0f045c12d4602b5618eabe4"
   }
 }

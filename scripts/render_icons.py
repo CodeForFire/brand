@@ -4,6 +4,7 @@ import re
 import struct
 import subprocess
 import xml.etree.ElementTree as ET
+import zlib
 from collections.abc import Callable
 from functools import partial
 from pathlib import Path
@@ -30,6 +31,44 @@ PNG_SIZES = (16, 24, 32, 48, 64, 128, 256, 512, 1024)
 def render_png(svg: str, size: int) -> bytes:
     command = ["rsvg-convert", "--width", str(size), "--height", str(size), "--keep-aspect-ratio"]
     return subprocess.run(command, input=svg.encode(), capture_output=True, check=True).stdout
+
+
+def _chunk(kind: bytes, data: bytes) -> bytes:
+    return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data))
+
+
+def with_alpha(png: bytes) -> bytes:
+    """The same image as RGBA, fully opaque. rsvg-convert leaves the alpha out where nothing is transparent.
+
+    Each filter of PNG treats every channel on its own. So the filtered colours stay as they are, and
+    only the filtered value of an alpha of 255 goes in after each pixel.
+    """
+    width, height, *rest = struct.unpack(">IIBBBBB", png[16:29])
+    if rest == [8, 6, 0, 0, 0]:
+        return png
+    if rest != [8, 2, 0, 0, 0]:
+        raise ValueError("Only an RGB image with 8 bits per channel can be given an alpha channel")
+
+    chunks, at = [], 33  # after the signature and the header
+    while at < len(png):
+        length, kind = struct.unpack(">I4s", png[at:at + 8])
+        chunks.append((kind, png[at + 8:at + 8 + length]))
+        at += 12 + length
+    filtered = zlib.decompress(b"".join(data for kind, data in chunks if kind == b"IDAT"))
+
+    rows, stride = bytearray(), 1 + 3 * width
+    for y in range(height):
+        row, above = filtered[y * stride:(y + 1) * stride], 255 if y else 0
+        first, others = ((255 - (0, left, above, (left + above) // 2, max(left, above))[row[0]]) for left in (0, 255))
+        pixels = bytearray(4 * width)
+        for channel in range(3):
+            pixels[channel::4] = row[1 + channel::3]
+        pixels[3::4] = bytes([first]) + bytes([others]) * (width - 1)
+        rows += row[:1] + pixels
+
+    result = png[:8] + _chunk(b"IHDR", struct.pack(">IIBBBBB", width, height, 8, 6, 0, 0, 0))
+    result += b"".join(_chunk(*c) for c in chunks if c[0] not in (b"IDAT", b"IEND"))
+    return result + _chunk(b"IDAT", zlib.compress(bytes(rows), 9)) + _chunk(b"IEND", b"")
 
 
 def make_ico(frames: dict[int, bytes]) -> bytes:
@@ -179,13 +218,13 @@ def raster_jobs(root: Path = ROOT) -> dict[str, tuple[list[Path], Callable[[], b
         jobs[target] = (sorted({choose(s) for s in sizes}),
                         lambda: make_ico({s: render_png(_read(choose(s)), s) for s in sizes}))
 
-    def tile(target: str, app: str, macos: bool, size: int) -> None:
+    def tile(target: str, app: str, macos: bool, size: int, finish: Callable[[bytes], bytes] = bytes) -> None:
         glyph = root / "icons" / app / "glyph.svg"
-        jobs[target] = ([glyph], lambda: render_png(tile_svg(_read(glyph), macos, GLYPH_SHARE[app]), size))
+        jobs[target] = ([glyph], lambda: finish(render_png(tile_svg(_read(glyph), macos, GLYPH_SHARE[app]), size)))
 
     for app in APPS:
         folder = f"dist/icons/{app}"
-        tile(f"{folder}/tile-512.png", app, False, 512)
+        tile(f"{folder}/tile-512.png", app, False, 512, with_alpha)  # Google Play asks for 32 bits
         tile(f"{folder}/tile-1024.png", app, False, 1024)
         tile(f"{folder}/macos-1024.png", app, True, 1024)
         if app in DESKTOP_SMALL_UP_TO:
